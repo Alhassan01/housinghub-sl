@@ -16,8 +16,20 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
   process.exit(1);
 }
 const __dir = path.dirname(fileURLToPath(import.meta.url));
-const UPLOADS = path.join(__dir, "..", "uploads");
-fs.mkdirSync(UPLOADS, { recursive: true });
+// const UPLOADS = path.join(__dir, "..", "uploads");
+// fs.mkdirSync(UPLOADS, { recursive: true });
+import os from "os";
+import path from "path";
+import fs from "fs";
+
+const uploadDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), "uploads")
+  : path.join(process.cwd(), "backend", "uploads");
+
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+//Replaced code
 const app = express();
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || true }));
@@ -407,16 +419,14 @@ app.post(
           ? "PENDING"
           : "PUBLISHED",
     });
-    res
-      .status(201)
-      .json({
-        message:
-          p.listing_status === "PENDING"
-            ? "Submitted for admin approval"
-            : "Property published",
-        property_id: p.id,
-        listing_status: p.listing_status,
-      });
+    res.status(201).json({
+      message:
+        p.listing_status === "PENDING"
+          ? "Submitted for admin approval"
+          : "Property published",
+      property_id: p.id,
+      listing_status: p.listing_status,
+    });
   }),
 );
 app.get(
@@ -744,12 +754,10 @@ app.post(
         website || null,
       ],
     );
-    res
-      .status(o.inserted ? 201 : 200)
-      .json({
-        organization: o,
-        message: o.inserted ? "Submitted for verification" : "Profile updated",
-      });
+    res.status(o.inserted ? 201 : 200).json({
+      organization: o,
+      message: o.inserted ? "Submitted for verification" : "Profile updated",
+    });
   }),
 );
 app.get(
@@ -940,14 +948,12 @@ app.post(
       total_amount: total,
       currency: room.currency,
     });
-    res
-      .status(201)
-      .json({
-        booking_id: b.id,
-        total_amount: total,
-        currency: room.currency,
-        status: "PENDING",
-      });
+    res.status(201).json({
+      booking_id: b.id,
+      total_amount: total,
+      currency: room.currency,
+      status: "PENDING",
+    });
   }),
 );
 const BOOK = `SELECT b.*, json_build_object('room_name', r.room_name) AS room,
@@ -1062,13 +1068,11 @@ app.post(
         user_id: req.user.id,
         plan_id: plan.id,
       });
-      res
-        .status(201)
-        .json({
-          subscription_id: s.id,
-          message:
-            "Subscription created; submit your payment details for verification",
-        });
+      res.status(201).json({
+        subscription_id: s.id,
+        message:
+          "Subscription created; submit your payment details for verification",
+      });
     } catch (e) {
       if (e.code === "23505")
         return bad(
@@ -1164,13 +1168,11 @@ app.post(
         provider,
         provider_reference: ref || null,
       });
-      res
-        .status(201)
-        .json({
-          payment_id: p.id,
-          status: "PENDING",
-          message: "Payment recorded; an administrator will verify it",
-        });
+      res.status(201).json({
+        payment_id: p.id,
+        status: "PENDING",
+        message: "Payment recorded; an administrator will verify it",
+      });
     } catch (e) {
       if (e.code === "23505")
         return bad(
@@ -1554,12 +1556,10 @@ app.use((err, _req, res, _next) => {
   if (err.name === "MulterError")
     return bad(res, "Upload problem: " + err.message);
   console.error(err);
-  res
-    .status(500)
-    .json({
-      message: "Server error",
-      detail: process.env.NODE_ENV === "development" ? err.message : undefined,
-    });
+  res.status(500).json({
+    message: "Server error",
+    detail: process.env.NODE_ENV === "development" ? err.message : undefined,
+  });
 });
 
 // ---------- start: migrate, seed, listen ----------
